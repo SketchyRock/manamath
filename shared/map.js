@@ -97,6 +97,16 @@ const POSTS = [
   { x: 0, z: 0, r: 2.3 }, { x: -5.5, z: -7, r: 0.9 }, { x: -11, z: -1.8, r: 1.1 }, { x: CAMPFIRE.x, z: CAMPFIRE.z, r: 1 },
   { x: 23.5, z: 8, r: 0.8 }, { x: 30, z: 8, r: 0.8 }, { x: 27, z: 14.5, r: 0.8 }, { x: 35.2, z: 14.3, r: 0.8 },
   ...NPCS.map((n) => ({ x: n.x, z: n.z, r: 0.5 })),
+  // The rest of what is drawn as solid: the knight, the owl's tree, lamp posts and signposts.
+  { x: 19.6, z: 17.2, r: 1.25 }, { x: 33.4, z: 3.2, r: 0.85 },
+  ...[[-6.2, 5.6], [6.4, 5.4], [6.8, -1.2], [-7.4, -3.2], [3.8, -10.5], [-3.8, -10.5], [-17.6, 3.3], [-15.2, -20.6], [27, 10.6], [-2.6, 9.8], [11, 5.4], [39, -0.8]].map(([x, z]) => ({ x, z, r: 0.1 })),
+  // Library arches (two pillars each, by centre and turn) and bookshelves (three across).
+  ...[[-20, -35.6, 0], [-26.4, -32.6, 0.75], [-13.4, -32.4, -0.75], [-29, -26, 1.57], [-11, -25.6, -1.5]]
+    .flatMap(([x, z, a]) => [-1.35, 1.35].map((s) => ({ x: x + Math.cos(a) * s, z: z - Math.sin(a) * s, r: 0.4 }))),
+  ...[[-24.6, -32.4, 0.55], [-15.6, -33.4, -0.3], [-27.2, -28.4, 1.35], [-12.7, -28.2, -1.25], [-18.8, -34.4, 0.05]]
+    .flatMap(([x, z, a]) => [-0.65, 0, 0.65].map((s) => ({ x: x + Math.cos(a) * s, z: z - Math.sin(a) * s, r: 0.3 }))),
+  // Log seats round the fire: thin, so you can still walk up between and inside them.
+  ...[0.2, 1.8, 3.5, 4.9].flatMap((a) => [-0.6, 0, 0.6].map((s) => ({ x: CAMPFIRE.x + Math.cos(a) * 2.5 - Math.sin(a) * s, z: CAMPFIRE.z + Math.sin(a) * 2.5 + Math.cos(a) * s, r: 0.12 }))),
 ];
 
 // Trees and rocks are scattered from a fixed seed, away from paths and anything useful.
