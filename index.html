@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>manamath</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>manamath</h1>
+    <p id="stats" aria-live="polite"></p>
+  </header>
+  <canvas id="village" width="320" height="224" tabindex="0" aria-label="Village map. Move with arrow keys or WASD and walk into a door."></canvas>
+  <p class="hint">Arrows or WASD to walk into a door, or use the buttons.</p>
+  <nav>
+    <button data-go="math">Math Guild</button>
+    <button data-go="typing">Typing Guild</button>
+    <button data-go="dungeon">Dungeon</button>
+    <button data-go="tavern">Tavern</button>
+    <button data-go="wizard">My wizard</button>
+  </nav>
+  <dialog id="panel" aria-labelledby="title">
+    <h2 id="title"></h2>
+    <div id="body"></div>
+    <button id="close">Leave (Esc)</button>
+  </dialog>
+</main>
+<script src="logic.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
