@@ -1,0 +1,14 @@
+node_modules
+.git
+.wrangler
+.dev.vars
+.DS_Store
+.gitignore
+.assetsignore
+server
+test
+tools
+*.md
+package*.json
+wrangler.jsonc
+.github
