@@ -110,5 +110,5 @@ export function dailyCard(date) {
     const [id, text, need] = pool.splice(int(r, 0, pool.length - 1), 1)[0];
     return { id, text, have: 0, need, done: false };
   });
-  return { date, tasks, stamped: false };
+  return { date, stamped: false, tasks };
 }

@@ -1,4 +1,5 @@
 import { h, button, copy } from './ui.js';
+import { OLD_TOKEN } from '../net.js';
 
 const TOKEN = 'manamath-token';
 const read = () => { try { return localStorage.getItem(TOKEN) ?? ''; } catch { return ''; } };
@@ -29,6 +30,7 @@ export default function settingsPanel(p) {
       h('form', { class: 'row', onSubmit: (e) => {
         e.preventDefault();
         if (restore.trim().length < 8) return ctx.toast('That does not look like a code.', 'bad');
+        if (read()) localStorage.setItem(OLD_TOKEN, read());
         localStorage.setItem(TOKEN, restore.trim());
         location.reload();
       } },

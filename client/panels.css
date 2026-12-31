@@ -1,6 +1,6 @@
 /* Sheets of paper over the island. Colours come from style.css; the fallbacks match it. */
 .panels {
-  --paper: #f4ecd8; --paper-2: #e9dcc0; --ink: #2d2a26; --ink-2: #6b6255; --teal: #1f6f6b; --clay: #c4532d; --moss: #5c7a3a; --sun: #e2a72e; --night: #22304a;
+  --paper: #f4ecd8; --paper-2: #e9dcc0; --ink: #2d2a26; --ink-2: #5f574b; --teal: #1f6f6b; --clay: #c4532d; --moss: #5c7a3a; --sun: #e2a72e; --night: #22304a;
   --sign: "Jersey 20", ui-monospace, monospace; --read: "Atkinson Hyperlegible", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
   position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 12px; box-sizing: border-box;
   background: rgb(34 48 74 / 45%); font: 15px/1.45 var(--read); color: var(--ink); text-align: left;
@@ -43,7 +43,7 @@ body:has(.panels:not([hidden])) :is(#hud > :not(.toasts), #chat) { visibility: h
 .panels .split { display: flex; gap: 18px; align-items: flex-start; }
 .panels .empty { padding: 18px; border: 2px dashed var(--ink-2); text-align: center; }
 .panels .purse { display: inline-flex; align-items: center; gap: 4px; font: 700 15px var(--mono); }
-.panels fieldset { border: 0; border-top: 2px dotted var(--ink-2); margin: 0; padding: 6px 0 0; min-width: 0; }
+.panels fieldset { border: 0; border-top: 2px dotted var(--ink-2); margin: 6px 0 0; padding: 6px 0 0; min-width: 0; }
 .panels legend { padding: 0 8px 0 0; font-size: 16px; }
 
 .panels .btn, .panels .tile, .panels input, .panels select { font: inherit; color: var(--ink); border: 2px solid var(--ink); border-radius: 0; background: var(--paper); margin: 0; }
@@ -82,7 +82,7 @@ body:has(.panels:not([hidden])) :is(#hud > :not(.toasts), #chat) { visibility: h
 .panels .card.picked { align-items: flex-start; position: sticky; bottom: -18px; box-shadow: 0 -3px 0 var(--ink); }
 .panels .wares { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
 .panels .stamp { display: inline-block; padding: 0 7px; border: 2px solid currentColor; font: 700 13px var(--sign); text-transform: uppercase; transform: rotate(-3deg); }
-.panels .stamp.uncommon { color: var(--moss); }
+.panels .stamp.uncommon { color: #4d682f; }
 .panels .stamp.rare { color: var(--teal); }
 .panels .stamp.epic { color: #7a4a8a; }
 .panels .stamp.legendary { color: #8a5a00; }

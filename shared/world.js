@@ -34,7 +34,7 @@ export class World {
     const c = this.conns.get(conn);
     if (!c) return true;
     const now = this.now();
-    c.tokens = Math.min(80, c.tokens + Math.max(0, now - c.at) * 0.04);
+    c.tokens = Math.min(80, c.tokens + Math.max(0, now - c.at) * 0.02);
     c.at = now;
     if (c.tokens < 1) {
       this.toast(conn, 'That was too much, too fast. Come back in a moment.', 'bad');
@@ -96,8 +96,10 @@ export class World {
   // ---- plumbing ----
   save(player) {
     // Someone who only looked in leaves nothing behind, so opening windows in a loop cannot fill the disk.
-    if (!player.unsaved || !(player.p.xp || player.p.sparks || player.p.owned.length > FREE.length)) return;
-    this.storage.set('p:' + player.key, copy(player.p));
+    const p = player.p;
+    if (!player.unsaved || !(player.stored || p.xp || p.sparks || p.bag.length || p.owned.length > FREE.length)) return;
+    player.stored = true;
+    this.storage.set('p:' + player.key, copy(p));
     player.unsaved = false;
   }
   dirty(player) {
@@ -179,18 +181,20 @@ export class World {
       p = loadProfile({ name: msg.name }, this.uuid());
       p.look = cleanLook(msg.look, p.owned);
     }
+    p.name = this.spareName(p.name);
     const player = {
       conn, key, p, x: SPAWN.x, z: SPAWN.z, r: 0, act: null, job: null, puzzle: null,
       budget: 4, movedAt: this.now(), moved: false, chats: [], level: levelOf(p.xp),
-      admin: !!this.adminHash && key === this.adminHash,
+      admin: !!this.adminHash && key === this.adminHash, stored: !!raw && !old || !!old?.stored, unsaved: false, last: {},
     };
     this.players.set(conn, player);
     if (p.daily.date !== today(this.now())) p.daily = dailyCard(today(this.now()));
-    this.dirty(player);
+    // Coming and going writes nothing unless something changed: rows written are the scarcest thing on the free plan.
+    player.unsaved = JSON.stringify(p) !== JSON.stringify(raw);
     this.save(player);
     this.send(conn, { t: 'welcome', id: p.id, token, now: this.now(), solo: this.solo, me: copy(p), players: [...this.players.values()].map((q) => this.view(q)), village: this.villageView() });
     this.all({ t: 'join', p: this.view(player) }, player);
-    this.touchVillage();
+    this.villageUnsent = true;
   }
 
   remove(player) {
@@ -200,12 +204,26 @@ export class World {
     this.save(player);
     this.players.delete(player.conn);
     this.all({ t: 'leave', id: player.p.id });
-    this.touchVillage();
+    this.villageUnsent = true;
   }
   kick(player, why) {
     this.toast(player.conn, why, 'bad');
     this.send(player.conn, { t: 'kicked' });
     this.remove(player);
+  }
+
+  // Two people with one name would make /kick, /mute and thanks ambiguous.
+  spareName(name, player) {
+    const taken = new Set([...this.players.values()].filter((q) => q !== player).map((q) => q.p.name.toLowerCase()));
+    let n = 1, free = name;
+    while (taken.has(free.toLowerCase())) free = name.slice(0, 13) + ' ' + ++n;
+    return free;
+  }
+  tooSoon(player, kind, gap) {
+    const now = this.now();
+    if (now - (player.last[kind] ?? -Infinity) < gap) return true;
+    player.last[kind] = now;
+    return false;
   }
 
   // ---- shared rewards ----
@@ -313,12 +331,12 @@ const HANDLERS = {
     this.all({ t: 'chat', id: player.p.id, text: clean });
   },
   emote(player, { e }) {
-    if (!EMOTES.includes(e)) return;
+    if (!EMOTES.includes(e) || this.tooSoon(player, 'emote', 400)) return;
     this.all({ t: 'emote', id: player.p.id, e });
     if (e === 'sit' && !player.job) this.setAct(player, 'sit');
   },
   note(player, { n }) {
-    if (!index(n, 15)) return;
+    if (!index(n, 15) || this.tooSoon(player, 'note', 50)) return;
     this.all({ t: 'note', id: player.p.id, n });
     this.did(player, 'note');
   },
@@ -327,7 +345,7 @@ const HANDLERS = {
     this.changedPublic(player);
   },
   name(player, { name }) {
-    player.p.name = cleanName(name);
+    player.p.name = this.spareName(cleanName(name), player);
     this.changedPublic(player);
     this.villageUnsent = true;
   },
@@ -370,9 +388,9 @@ const HANDLERS = {
     const what = speciesById[gift.s].name;
     this.toast(other.conn, player.p.name + ' gave you: ' + what + '.', 'good');
     this.toast(player.conn, 'You gave ' + other.p.name + ': ' + what + '.', 'good');
+    // No mana for this: two people could pass one fish back and forth and finish every project.
     this.dirty(player);
     this.dirty(other);
-    this.mana(5, player);
   },
   donate(player, { n }) {
     const p = player.p;

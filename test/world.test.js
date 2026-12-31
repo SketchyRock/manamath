@@ -265,7 +265,7 @@ test('the daily card pays per task and stamps once', () => {
   const a = env.join(1);
   a.p.stamps = 6;
   a.p.daily.tasks = [0, 1, 2].map(() => ({ id: 'note', text: 'Play', have: 0, need: 2, done: false }));
-  for (let i = 0; i < 4; i++) a.say({ t: 'note', n: 3 });
+  for (let i = 0; i < 4; i++) { env.clock.now += 100; a.say({ t: 'note', n: 3 }); }
   assert.deepStrictEqual([a.p.sparks, a.p.stamps, a.p.daily.stamped], [120, 7, true]);
   assert.ok(a.p.owned.includes('familiar:star'));
   env.pass(24 * 3600_000);
@@ -354,6 +354,56 @@ test('chat is cleaned, limited and filtered; admin words are quiet', () => {
   boss.say({ t: 'chat', text: '/ban pest' });
   assert.ok(!env.world.players.has(2));
   assert.strictEqual(env.join(3, { token }).player, undefined);
+});
+
+test('things that change hands are saved for whoever holds them', () => {
+  const env = island();
+  const a = env.join(1, { at: POND }), b = env.join(2);
+  fish(env, a);
+  const mana = env.world.village.have;
+  a.say({ t: 'give', to: b.p.id, i: 0 });
+  assert.strictEqual(env.world.village.have, mana, 'passing a fish about builds nothing');
+  env.world.disconnect(2);
+  assert.strictEqual(env.join(2, { token: b.welcome.token }).p.bag.length, 1, 'a newcomer keeps a present');
+  // spending everything must be written down too, or the sparks come back
+  const c = env.join(3);
+  c.p.daily.tasks = [];
+  c.p.sparks = 40;
+  c.player.unsaved = true;
+  env.world.disconnect(3);
+  const again = env.join(3, { token: c.welcome.token });
+  again.say({ t: 'donate', n: 40 });
+  env.world.disconnect(3);
+  assert.strictEqual(env.join(3, { token: c.welcome.token }).p.sparks, 0);
+});
+
+test('coming and going writes nothing', () => {
+  const env = island();
+  const a = env.join(1, { at: POND });
+  fish(env, a);
+  env.world.disconnect(1);
+  env.world.flush();
+  let writes = 0;
+  const { set } = env.world.storage;
+  env.world.storage.set = (k, v) => { writes++; set(k, v); };
+  for (let i = 0; i < 50; i++) {
+    env.join(1, { token: a.welcome.token });
+    env.pass(1000);
+    env.world.disconnect(1);
+    env.world.flush();
+  }
+  assert.strictEqual(writes, 0);
+});
+
+test('names stay apart and chairs do not stay taken', () => {
+  const env = island();
+  const a = env.join(1, { name: 'Quill' }), b = env.join(2, { name: 'quill' });
+  assert.deepStrictEqual([a.p.name, b.p.name], ['Quill', 'quill 2']);
+  a.say({ t: 'table.sit', i: 0, side: 0 });
+  env.pass(4 * 60_000);
+  assert.ok(env.world.tables[0].seats[0]);
+  env.pass(2 * 60_000);
+  assert.strictEqual(env.world.tables[0].seats[0], null);
 });
 
 test('flooding closes the connection', () => {

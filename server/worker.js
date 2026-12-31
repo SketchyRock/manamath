@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { DurableObject } from 'cloudflare:workers';
 import { World } from '../shared/world.js';
 
-const MAX = 60, PER_IP = 6, MAX_MESSAGE = 2048;
+const MAX = 60, PER_IP = 6, JOINS_A_MINUTE = 20, MAX_MESSAGE = 2048;
 const HOSTS = /^(https:\/\/sketchyrock\.github\.io|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
 
 const allowed = (request) => {
@@ -11,6 +11,7 @@ const allowed = (request) => {
   if (!origin) return true; // not a browser, so there is no other page to protect
   return HOSTS.test(origin) || URL.parse(origin)?.host === new URL(request.url).host;
 };
+let status = null, statusAt = 0; // asked for by every title screen, so do not wake the island each time
 const island = (env) => env.ISLAND.get(env.ISLAND.idFromName('island'));
 
 export default {
@@ -22,7 +23,11 @@ export default {
       return island(env).fetch(request);
     }
     if (pathname === '/api/status') {
-      return Response.json(await island(env).status(), { headers: { 'Access-Control-Allow-Origin': '*' } });
+      if (Date.now() - statusAt > 5000) {
+        status = await island(env).status();
+        statusAt = Date.now();
+      }
+      return Response.json(status, { headers: { 'Access-Control-Allow-Origin': '*' } });
     }
     return env.ASSETS.fetch(request);
   },
@@ -32,6 +37,7 @@ export class Island extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sockets = new Map(); // connId -> {ws, ip}
+    this.joins = new Map(); // ip -> times it connected in the last minute
     this.nextId = 0;
     this.timer = null;
     this.world = new World({
@@ -63,9 +69,12 @@ export class Island extends DurableObject {
     const [client, ws] = Object.values(new WebSocketPair());
     const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
     ws.accept();
+    const now = Date.now(), joins = (this.joins.get(ip) ?? []).filter((at) => now - at < 60_000);
+    this.joins.set(ip, [...joins, now].slice(-JOINS_A_MINUTE));
     const same = [...this.sockets.values()].filter((s) => s.ip === ip).length;
     // accept first, so the browser can read why it was turned away
     if (this.sockets.size >= MAX) ws.close(4002, 'The island is full just now');
+    else if (joins.length >= JOINS_A_MINUTE) ws.close(4003, 'Too many visits in a row, try again in a minute');
     else if (same >= PER_IP) ws.close(4003, 'Too many windows from one place');
     else this.open(ws, ip);
     return new Response(null, { status: 101, webSocket: client });
@@ -73,15 +82,18 @@ export class Island extends DurableObject {
 
   open(ws, ip) {
     const id = ++this.nextId;
-    this.sockets.set(id, { ws, ip });
+    const socket = { ws, ip, heard: Date.now(), greeted: false };
+    this.sockets.set(id, socket);
     this.world.connect(id);
     ws.addEventListener('message', ({ data }) => {
       if (!this.sockets.has(id)) return;
+      socket.heard = Date.now();
       if (typeof data !== 'string' || data.length > MAX_MESSAGE) return this.drop(id, 1009, 'message too large');
       let message;
       try { message = JSON.parse(data); } catch { message = null; } // still counts against the flood limit
       try {
         if (this.world.message(id, message) === false) this.drop(id, 4004, 'closed by the island');
+        socket.greeted ||= this.world.players.has(id);
       } catch (e) {
         console.error('message failed', e);
       }
@@ -96,9 +108,10 @@ export class Island extends DurableObject {
     if (!socket) return;
     this.sockets.delete(id);
     try { socket.ws.close(code ?? 1000, reason); } catch { /* already closed */ }
-    this.world.disconnect(id);
-    this.world.flush();
+    this.world.disconnect(id); // saves that player
     if (!this.sockets.size) {
+      this.world.flush();
+      this.joins.clear();
       clearInterval(this.timer);
       this.timer = null;
     }
@@ -109,6 +122,9 @@ export class Island extends DurableObject {
     let flushed = Date.now();
     this.timer ??= setInterval(() => {
       this.world.tick();
+      const now = Date.now();
+      // clients ping every 25 s; a socket that never says who it is gets ten
+      for (const [id, s] of this.sockets) if (now - s.heard > (s.greeted ? 90_000 : 10_000)) this.drop(id, 1001, 'gone quiet');
       if (Date.now() - flushed >= 30_000) {
         flushed = Date.now();
         this.world.flush();

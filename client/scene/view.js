@@ -68,6 +68,7 @@ export function createView(canvas, { onReady } = {}) {
   let selfId = null, serverNow = 0, clock = 0, frames = 0, wet = null;
   const cam = { yaw: 0, pitch: HOME.pitch, dist: HOME.dist, goalYaw: 0, goalPitch: HOME.pitch, goalDist: HOME.dist, target: new THREE.Vector3(0, 2, 6), lean: new THREE.Vector3(), lift: 0, placed: false };
   let showing = false, touched = -10;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
   const lean = new THREE.Vector3(), sight = new THREE.Vector3();
   const mood = { top: new THREE.Color(), horizon: new THREE.Color(), sun: new THREE.Color(), above: new THREE.Color(), below: new THREE.Color() };
   const sunDir = new THREE.Vector3(), moonDir = new THREE.Vector3(), lightDir = new THREE.Vector3(), v = new THREE.Vector3(), o = new THREE.Object3D();
@@ -199,7 +200,7 @@ export function createView(canvas, { onReady } = {}) {
       if (me.water) lean.set(me.water.x - at.x, 0, me.water.z - at.z).multiplyScalar(0.42);
       else lean.set(0, 0, 0);
       cam.lean.lerp(lean, 1 - Math.exp(-2.5 * dt));
-      if (me.water && clock - touched > 2) {
+      if (me.water && clock - touched > 2 && !still.matches) {
         const side = [1.35, -1.35].map((k) => me.water.a + k).sort((a, b) => Math.cos(b - cam.goalYaw) - Math.cos(a - cam.goalYaw))[0];
         cam.goalYaw = dampAngle(cam.goalYaw, side, 1.4, dt);
         cam.goalPitch = damp(cam.goalPitch, 24 * DEG, 1, dt);
@@ -209,7 +210,7 @@ export function createView(canvas, { onReady } = {}) {
       // The establishing shot: a slow swing over the plaza with the hall and the sea behind it.
       cam.target.set(0, 3, -7);
       cam.lean.set(0, 0, 0);
-      cam.goalYaw = Math.sin(t * 0.045) * 0.75;
+      cam.goalYaw = still.matches ? 0.3 : Math.sin(t * 0.045) * 0.75;
       cam.goalPitch = 17 * DEG;
       cam.goalDist = 36;
       cam.placed = false;

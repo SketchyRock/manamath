@@ -5,7 +5,7 @@
 @font-face { font-family: "JetBrains Mono"; font-weight: 700; font-display: swap; src: url(vendor/fonts/jetbrains-mono-latin-700-normal.woff2) format("woff2"); }
 
 :root {
-  --paper: #f4ecd8; --paper-2: #e9dcc0; --ink: #2d2a26; --ink-2: #6b6255; --line: #2d2a26;
+  --paper: #f4ecd8; --paper-2: #e9dcc0; --ink: #2d2a26; --ink-2: #5f574b; --line: #2d2a26;
   --teal: #1f6f6b; --clay: #c4532d; --moss: #5c7a3a; --sun: #e2a72e; --night: #22304a;
   --sign: "Jersey 20", ui-monospace, monospace;
   --read: "Atkinson Hyperlegible", system-ui, sans-serif;
@@ -94,7 +94,7 @@ kbd { font: 700 11px/1 var(--mono); border: 1.5px solid currentColor; padding: 2
 .hud-prompt button { display: flex; align-items: center; gap: 8px; border-width: 3px; }
 .prompt-main { font-size: 17px; font-weight: 700; }
 .hud-prompt kbd { background: var(--ink); color: var(--paper); border-color: var(--ink); font-size: 13px; }
-.hud-banner { top: 84px; left: 50%; translate: -50% 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 10px 14px; width: max-content; max-width: calc(100vw - 24px); background: var(--night); box-shadow: 4px 4px 0 var(--ink), inset 0 0 0 2px var(--sun); }
+.hud-banner { top: 14px; left: 50%; translate: -50% 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 10px 14px; width: min(430px, calc(100vw - 24px)); background: var(--night); box-shadow: 4px 4px 0 var(--ink), inset 0 0 0 2px var(--sun); }
 .hud-banner p { width: 100%; text-align: center; font: 700 17px var(--sign); }
 .hud-banner button { color: var(--ink); text-shadow: none; }
 .toasts { left: 50%; top: 14px; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(380px, calc(100vw - 440px)); pointer-events: none !important; z-index: 2; }
@@ -122,7 +122,7 @@ kbd { font: 700 11px/1 var(--mono); border: 1.5px solid currentColor; padding: 2
 .sheet-card .facts { font-size: 13px; }
 .marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .marks .stamp { font: 700 14px var(--sign); text-transform: capitalize; border: 2px solid currentColor; padding: 0 8px; rotate: -3deg; color: var(--ink-2); animation: stamp .3s ease-in .35s both; }
-.marks .uncommon { color: var(--moss); } .marks .rare { color: var(--teal); } .marks .epic { color: #6d3f86; } .marks .legendary { color: #8a5a00; }
+.marks .uncommon { color: #4d682f; } .marks .rare { color: var(--teal); } .marks .epic { color: #6d3f86; } .marks .legendary { color: #8a5a00; }
 .marks .new { color: #a63f1f; rotate: 6deg; animation-delay: .55s; }
 .marks .flawless { color: var(--teal); rotate: 2deg; animation-delay: .7s; }
 .catch.legendary .sheet-card { box-shadow: 6px 6px 0 var(--ink), 0 0 0 7px var(--sun), 0 0 0 10px var(--ink); }
@@ -213,7 +213,13 @@ body:has(.hud-lute:not([hidden]), .wheel:not([hidden])) #chat { display: none; }
 body:has(.drill.practice:not([hidden])) :is(#hud, #labels) { display: none; }
 
 /* ---- narrower windows ---- */
+/* messages keep clear of the starfall sign and of whatever page is open */
+#hud:has(.hud-banner:not([hidden])) .toasts { margin-top: 100px; }
+#hud:has(.hud-banner:not([hidden])) .hud-place { max-width: 240px; }
+body:has(.panels:not([hidden])) .toasts { top: auto !important; bottom: 12px; margin: 0; }
+
 @media (max-width: 1100px) {
+  .hud-banner { top: 150px; }
   #chat { bottom: 86px; }
   .toasts { top: 150px; width: min(380px, calc(100vw - 28px)); }
 }

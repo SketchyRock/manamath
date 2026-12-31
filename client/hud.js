@@ -42,7 +42,10 @@ export function createHud(ctx, { labels, root, act }) {
   const bannerText = el('p');
   const banner = el('div', { className: 'sign hud-banner', hidden: true }, bannerText,
     btn({ onclick: () => act.star('math'), textContent: 'Help with sums (F)' }), btn({ onclick: () => act.star('type'), textContent: 'Help with words' }));
-  banner.setAttribute('role', 'status');
+  // the countdown stays out of the announcement, or a screen reader would talk for ninety seconds
+  const announce = el('p', { className: 'sr' });
+  announce.setAttribute('role', 'status');
+  bannerText.setAttribute('aria-hidden', 'true');
 
   const toasts = el('div', { className: 'toasts' });
   toasts.setAttribute('role', 'status');
@@ -54,7 +57,7 @@ export function createHud(ctx, { labels, root, act }) {
     el('div', {}, ...[...LUTE_KEYS].map((k, n) => btn({ onpointerdown: () => act.note(n), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') act.note(n); } }, el('kbd', { textContent: k })))));
   const card = el('div', { className: 'catch', hidden: true });
   card.setAttribute('role', 'status');
-  root.append(sign, corner, bar, prompt, banner, toasts, net, wheel, lute, card);
+  root.append(sign, corner, bar, prompt, banner, announce, toasts, net, wheel, lute, card);
 
   function tag(id) {
     let t = tags.get(id);
@@ -145,6 +148,7 @@ export function createHud(ctx, { labels, root, act }) {
     // left is the time remaining in a starfall you have not joined.
     banner(show) {
       banner.hidden = !show;
+      set(announce, show ? 'Stars are falling. Press F to help with sums.' : '');
       if (show) set(bannerText, 'Stars are falling on the plaza. ' + mmss((ctx.now() % STARFALL_EVERY ? STARFALL_MS - (ctx.now() % STARFALL_EVERY) : 0)) + ' left.');
     },
     prompt(text, { key = 'E', paceText } = {}) {

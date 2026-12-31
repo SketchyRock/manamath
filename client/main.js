@@ -140,6 +140,7 @@ function interact() {
     return panels.open(table ? 'table' : station.id, table ? Number(table[1]) : undefined);
   }
   if (zoneAt(self.x, self.z, stage()) && !waiting) {
+    if (self.unsent) report(performance.now()); // the island must know we got here
     audio.play('cast');
     ctx.send({ t: 'cast', pace: settings.pace });
   }
@@ -356,7 +357,8 @@ function walk(dt, time) {
       self.z = z;
       self.unsent = true;
     }
-    if (self.unsent && time - self.sent >= 125) report(time);
+    // five a second is smooth once interpolated; with nobody watching, one is plenty
+    if (self.unsent && time - self.sent >= (state.players.size > 1 ? 200 : 1000)) report(time);
   } else if (self.unsent) report(time);
   const me = state.players.get(state.id);
   Object.assign(me, { x: self.x, z: self.z, r: self.r });

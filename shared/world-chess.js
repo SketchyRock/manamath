@@ -13,7 +13,7 @@ const isSquare = (n) => Number.isInteger(n) && n >= 0 && n < 64;
 const methods = {
   freshTable() {
     const pos = parse(START);
-    return { seats: [null, null], pos, history: [posKey(pos)], last: null, status: 'waiting', result: null, owl: 0, moves: [], since: 0, owlAt: 0 };
+    return { seats: [null, null], pos, history: [posKey(pos)], last: null, status: 'waiting', result: null, owl: 0, moves: [], since: this.now(), owlAt: 0 };
   },
   tableView(t, i) {
     return {
@@ -47,6 +47,7 @@ const methods = {
   endGame(t, result) {
     t.status = 'over';
     t.result = result;
+    t.since = this.now();
     t.owlAt = 0;
     this.touchVillage();
     if (t.moves.length < 10) return;
@@ -58,11 +59,11 @@ const methods = {
       if (p.rated.n < 10) {
         p.rated.n++;
         this.earn(player, { sparks: t.owl ? 10 : 15, xp: 20, craft: 'chess' });
+        this.mana(5, player);
       }
       this.dirty(player);
       this.did(player, 'game');
     }
-    if (humans.length) this.mana(10, humans[0]);
   },
   vacate(i, side) {
     const t = this.tables[i];
@@ -81,7 +82,14 @@ const methods = {
   },
   tickChess(now) {
     this.tables.forEach((t, i) => {
-      if (t.status !== 'playing') return;
+      if (t.status !== 'playing') {
+        if (now - t.since <= IDLE) return;
+        // nobody keeps a chair by forgetting about it
+        for (const seat of t.seats) if (seat && seat !== OWL) this.toast(seat.conn, 'You drifted off, so your chair is free again.');
+        this.tables[i] = this.freshTable();
+        if (t.seats.some(Boolean)) this.touchVillage();
+        return;
+      }
       const side = turnSide(t), seat = t.seats[side];
       if (seat === OWL) {
         if (now >= t.owlAt) this.applyMove(t, botMove(t.pos, t.owl, this.random));

@@ -3,6 +3,7 @@ import { SERVER } from './config.js';
 import { World } from '../shared/world.js';
 
 const SOLO = 'manamath-solo:';
+export const OLD_TOKEN = 'manamath-token-before';
 const tokenKey = (mode) => (mode === 'solo' ? 'manamath-token-solo' : 'manamath-token');
 const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key, value) => { try { localStorage.setItem(key, value); return true; } catch { return false; } };
@@ -34,7 +35,18 @@ export function connect({ mode, hello }) {
   const emit = (msg) => { for (const fn of listeners) fn(msg); };
   const greet = () => ({ t: 'hello', token: read(tokenKey(mode)), ...hello() });
   const remember = (msg) => {
-    if (msg.t === 'welcome') write(tokenKey(mode), msg.token);
+    if (msg.t !== 'welcome') return;
+    // A mistyped recovery code must not cost you the wizard you had.
+    const old = mode === 'shared' ? read(OLD_TOKEN) : null;
+    if (old) {
+      localStorage.removeItem(OLD_TOKEN);
+      if (msg.token !== read(tokenKey(mode))) {
+        write(tokenKey(mode), old);
+        location.reload();
+        return;
+      }
+    }
+    write(tokenKey(mode), msg.token);
   };
   const api = mode === 'solo' ? solo(greet, emit, remember) : shared(greet, emit, remember);
   return {
