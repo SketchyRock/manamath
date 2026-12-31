@@ -4,6 +4,8 @@ A small shared island for people who like mental arithmetic, typing and chess. Y
 
 Play: https://sketchyrock.github.io/manamath/
 
+That copy is the solo island. The shared village is not online yet, but you can run one on your own machine (see Run it).
+
 ![Fishing at Plus Pond by answering a sum](media/fishing.gif)
 
 | | |
