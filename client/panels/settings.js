@@ -19,7 +19,8 @@ export default function settingsPanel(p) {
     h('fieldset', null, h('legend', null, 'Picture quality'),
       h('div', { class: 'row' }, ['Low', 'Medium', 'High'].map((label, i) => button(label, () => { set('quality', i); p.refresh(); }, { pressed: s().quality === i })))),
     h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s().clean, k: 'clean', onChange: (e) => set('clean', e.target.checked) }), ' Hide names and labels'),
-    h('fieldset', null, h('legend', null, 'Recovery code'),
+    // the solo island never leaves this browser, so there is nothing to recover from elsewhere
+    !ctx.state.solo && h('fieldset', null, h('legend', null, 'Recovery code'),
       h('p', { class: 'small' }, 'This is your whole save on the shared island. Anyone with the code is you, so keep it to yourself.'),
       h('div', { class: 'row' },
         h('code', { class: 'code' }, shown ? read() || 'none yet' : '••••••••-••••-••••'),

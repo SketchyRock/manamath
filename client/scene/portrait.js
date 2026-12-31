@@ -23,7 +23,7 @@ export function createPortrait(canvas) {
   canvas.width = w; canvas.height = h;
   canvas.style.imageRendering = 'pixelated';
   camera.aspect = w / h;
-  const dist = 7.2 / Math.min(1, camera.aspect * 1.05);
+  const dist = 5.6 / Math.min(1, camera.aspect * 1.05);
   camera.position.set(0, 1.15 + dist * 0.24, dist);
   camera.lookAt(0, 1.05, 0);
   camera.updateProjectionMatrix();
