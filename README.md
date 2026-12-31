@@ -4,6 +4,8 @@ A small shared island for people who like mental arithmetic, typing and chess. Y
 
 Play: https://sketchyrock.github.io/manamath/
 
+That copy is the solo island. The shared village is not online yet, but you can run one on your own machine (see Run it).
+
 ![Fishing at Plus Pond by answering a sum](media/fishing.gif)
 
 | | |
@@ -53,6 +55,8 @@ npm run bots       # fake players for a local village, see the notes in tools/bo
 ```
 
 For the solo island alone, serve the folder with any static file server.
+
+Pull requests run the rules, the solo test and ten fake players on a local village. A push to `main` runs the same, and publishes the solo island to GitHub Pages if the rules and solo test pass. Run `e2e:shared` by hand, since it is too heavy for the runners. Nothing deploys the Worker on its own.
 
 ## Put the shared village online
 

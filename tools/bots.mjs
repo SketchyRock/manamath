@@ -111,4 +111,4 @@ console.log(`bytes/s per client  received ${(total.bytesIn / s / N).toFixed(0)} 
 console.log(`ping ms  p50 ${pct(0.5)}  p95 ${pct(0.95)}  p99 ${pct(0.99)}  (${total.rtt.length} pings)`);
 console.log('received by type, share of bytes: ' + Object.entries(total.types).sort((a, b) => b[1][1] - a[1][1]).map(([t, [n, b]]) => `${t} ${((100 * b) / total.bytesIn).toFixed(1)}% (${(b / n).toFixed(0)} B)`).join(', '));
 console.log('errors: ' + (Object.keys(total.errors).length ? JSON.stringify(total.errors) : 'none'));
-process.exit(0);
+process.exit(Object.keys(total.errors).length || !total.caught ? 1 : 0);
