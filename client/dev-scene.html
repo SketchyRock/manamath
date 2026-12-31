@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>scene preview</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{display:block;width:100%;height:100%}#p{position:fixed;left:0;top:0;width:300px;height:340px}#labels div{position:fixed;transform:translate(-50%,-100%);font:12px monospace;color:#fff;text-shadow:1px 1px 0 #000}</style>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<script type="module">
+  import { createView } from './scene/view.js';
+  import { createPortrait } from './scene/portrait.js';
+  import { DAY_MS, isRaining } from '../shared/clock.js';
+  import { step } from '../shared/map.js';
+
+  const q = new URLSearchParams(location.search);
+  const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
+  const canvas = document.getElementById('c');
+  const view = createView(canvas);
+  const stage = num('stage', 0), phase = num('phase', 0.3);
+  // Weather is decided by the clock, so look for a day with the wanted sky.
+  let now = phase * DAY_MS;
+  while (isRaining(now) !== q.has('rain')) now += DAY_MS;
+
+  const x = num('x', 0), z = num('z', 8);
+  const LOOKS = [['wizard', 'cat'], ['frog', 'duck'], ['mushroom', 'slime'], ['propeller', 'ghost'], ['halo', 'star'], ['queen', 'owl'], ['tophat', 'turtle'], ['phones', 'frogling'], ['mortar', 'none'], ['beanie', 'none'], ['brim', 'none'], ['none', 'none']]
+    .map(([hat, familiar], i) => ({ hat, familiar, hatColor: [0, 2, 1, 4, 3, 1, 5, 9, 5, 6, 7, 0][i], robeColor: [0, 2, 1, 9, 3, 6, 5, 4, 0, 2, 3, 1][i], skin: i % 6 }));
+  const count = num('players', 1), first = num('look', 0);
+  view.setVillage({ stage, have: num('have', 0), need: 100, festivalUntil: q.has('festival') ? Infinity : 0, sky: q.has('sky') ? [{ id: 1, kind: 'y', expr: q.get('sky') || '4sin(x)', color: '#ffe27a' }, { id: 2, kind: 'r', expr: '5cos(3t)', color: '#8fe3ff' }] : [] });
+  const spots = [];
+  for (let i = 0; i < count; i++) {
+    const px = x + (count > 1 ? (i % 6 - 2.5) * 1.9 : 0), pz = z + Math.floor(i / 6) * 2.2;
+    view.addPlayer({ id: 'p' + i, look: LOOKS[(i + first) % LOOKS.length], x: px, z: pz, r: num('r', 0), act: null });
+    spots.push([px, pz]);
+  }
+  if (count) view.setSelf('p0');
+  if (q.has('focus')) view.movePlayer('p0', x, z, num('r', 0), { snap: true });
+  view.look(num('yaw', 0), num('pitch', undefined), num('dist', undefined));
+  if (q.has('showcase')) view.showcase(true);
+  // around=1 spreads everyone in a ring about the campfire.
+  if (q.has('around')) spots.forEach((_, i) => view.movePlayer('p' + i, -9 + Math.cos(i * 6.283 / count + 0.5) * 2.7, 25 + Math.sin(i * 6.283 / count + 0.5) * 2.7, 0, { snap: true }));
+  if (q.has('act')) for (let i = 0; i < (q.get('act') === 'sit' ? count : 1); i++) view.setAct('p' + i, q.get('act'), q.get('zone') || undefined);
+  if (q.has('emote')) for (let i = 0; i < count; i++) view.emote('p' + i, q.get('emote').split(',')[i % q.get('emote').split(',').length]);
+  if (q.has('star')) view.setStarfall(true, num('star', 0.5));
+  view.setTables([{ i: 0, fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3', last: [62, 45] }, { i: 1, fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' }, { i: 2, fen: '8/5k2/8/3Q4/8/4K3/8/8 w - - 0 1' }].map((t) => ({ ...t, seats: q.has('seated') && count > 2 * t.i + 1 ? [{ id: 'p' + 2 * t.i }, { id: 'p' + (2 * t.i + 1) }] : [null, null] })));
+  if (q.has('portrait')) {
+    const c = document.body.appendChild(document.createElement('canvas'));
+    c.id = 'p';
+    c.width = 300; c.height = 340;
+    const portrait = createPortrait(c);
+    portrait.show(LOOKS[first]);
+    const loop = (t) => { portrait.render(t); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+
+  addEventListener('resize', () => view.resize());
+  const keys = new Set();
+  addEventListener('keydown', (e) => keys.add(e.key));
+  addEventListener('keyup', (e) => keys.delete(e.key));
+  addEventListener('wheel', (e) => view.zoom(e.deltaY));
+  addEventListener('pointermove', (e) => { if (e.buttons) view.orbit(e.movementX, e.movementY); });
+  let [sx, sz] = [x, z], last = performance.now(), frames = 0;
+  const times = [];
+  window.view = view;
+  window.stats = () => ({ calls: view.renderer.info.render.calls, triangles: view.renderer.info.render.triangles, ms: times.reduce((a, b) => a + b, 0) / times.length });
+  const loop = (t) => {
+    const dt = Math.min(0.1, (t - last) / 1000) || 0.016;
+    last = t;
+    const f = (keys.has('ArrowUp') || keys.has('w') ? 1 : 0) - (keys.has('ArrowDown') || keys.has('s') ? 1 : 0);
+    const side = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0);
+    if (count && (f || side)) {
+      const dx = -Math.sin(view.yaw) * f + Math.cos(view.yaw) * side, dz = -Math.cos(view.yaw) * f - Math.sin(view.yaw) * side;
+      [sx, sz] = step(sx, sz, dx * dt * 5, dz * dt * 5, stage);
+      view.movePlayer('p0', sx, sz, Math.atan2(dx, dz));
+    }
+    const start = performance.now();
+    view.render(dt, now += dt * 1000);
+    times.push(performance.now() - start);
+    if (times.length > 60) times.shift();
+    if (++frames === 40) window.READY = true;
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+</script>

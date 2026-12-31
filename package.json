@@ -1,0 +1,26 @@
+{
+  "name": "manamath",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A shared island for people who like mental arithmetic, typing and chess",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "e2e": "node test/e2e.mjs",
+    "e2e:shared": "node test/e2e-shared.mjs",
+    "bots": "node tools/bots.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@fontsource/atkinson-hyperlegible": "^6.0.1",
+    "@fontsource/jersey-20": "^6.0.1",
+    "@fontsource/jetbrains-mono": "^6.0.2",
+    "puppeteer-core": "^26.3.0",
+    "three": "^0.188.0",
+    "wrangler": "^4.177.0"
+  }
+}
