@@ -33,7 +33,8 @@ const uuid = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(ne
 export function connect({ mode, hello }) {
   const listeners = new Set();
   const emit = (msg) => { for (const fn of listeners) fn(msg); };
-  const greet = () => ({ t: 'hello', token: read(tokenKey(mode)), ...hello() });
+  // Coming back by recovery code, the save's own name and look win over whatever this browser had.
+  const greet = () => ({ t: 'hello', token: read(tokenKey(mode)), ...(mode === 'shared' && read(OLD_TOKEN) ? {} : hello()) });
   const remember = (msg) => {
     if (msg.t !== 'welcome') return;
     // A mistyped recovery code must not cost you the wizard you had.
@@ -76,7 +77,7 @@ function shared(greet, emit, remember) {
       emit(msg);
     };
     ws.onclose = (e) => {
-      if (done) return set('closed', e.reason);
+      if (done) return set('closed'); // the toast has said why; the close reason is only "kicked"
       // turned away (full, too many windows, flooding): trying again at once would not help
       if (e.code >= 4001 && e.code <= 4004) { done = true; return set('refused', e.reason); }
       set('reconnecting');

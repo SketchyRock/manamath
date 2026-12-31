@@ -180,7 +180,7 @@ test('the Owl replies after a moment and packs up when you leave', () => {
   assert.strictEqual(env.world.tables[1].moves.length, 0);
   env.pass(1600);
   assert.strictEqual(env.world.tables[1].moves.length, 1);
-  assert.strictEqual(a.last('village').village.tables[1].seats[0].name, 'The Owl');
+  assert.strictEqual(a.last('table').table.seats[0].name, 'The Owl');
   env.world.disconnect(1);
   assert.deepStrictEqual(env.world.tables[1].seats, [null, null]);
 });
@@ -446,4 +446,21 @@ test('twenty thousand hostile messages', () => {
   env.world.flush();
   assert.deepStrictEqual(innocent.p, before);
   assert.strictEqual({}.hat, undefined);
+});
+
+test('walking away from a table stands you up, and new progress is written at once', () => {
+  const env = island();
+  const a = env.join(1, { at: [23.5, 9.9] }), b = env.join(2);
+  a.say({ t: 'table.sit', i: 0, side: 0 });
+  b.say({ t: 'table.sit', i: 0, side: 1 });
+  env.clock.now += 1000;
+  a.say({ t: 'move', x: 23.5, z: 10.5, r: 0 });
+  assert.ok(env.world.tables[0].seats[0], 'a step is not leaving');
+  for (const z of [11.5, 12.5]) { env.clock.now += 1000; a.say({ t: 'move', x: 23.5, z, r: 0 }); }
+  assert.strictEqual(env.world.tables[0].seats[0], null);
+  assert.match(env.world.tables[0].result, /left/);
+  env.sent.length = 0;
+  const c = env.join(3, { at: POND });
+  fish(env, c);
+  assert.ok(env.storage.has('p:h:' + c.welcome.token), 'saved without waiting for the clock');
 });

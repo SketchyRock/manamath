@@ -21,6 +21,7 @@ export class World {
     this.villageUnsent = false;
     this.villageSentAt = 0;
     this.changed = new Set();
+    this.movedTables = new Set(); // indexes to send on the next settle
     this.star = null;
     this.tables = [0, 1, 2].map(() => this.freshTable());
   }
@@ -119,14 +120,21 @@ export class World {
     const need = project(this.village.stage).need;
     return this.solo ? Math.ceil(need / 5) : need;
   }
+  tableViews() {
+    return this.tables.map((t, i) => this.tableView(t, i));
+  }
+  // Without the tables: they are sent one at a time, as they change.
   villageView() {
     const { stage, have, thanks, festivalUntil, sky } = this.village;
-    return copy({ stage, have, need: this.need(), thanks, festivalUntil, online: this.players.size, sky, tables: this.tables.map((t, i) => this.tableView(t, i)) });
+    return copy({ stage, have, need: this.need(), thanks, festivalUntil, online: this.players.size, sky });
   }
   touchVillage() {
     this.villageUnsaved = this.villageUnsent = true;
   }
-  // Send what changed: each owner's profile at once, the village at most twice a second.
+  touchTable(i) {
+    this.movedTables.add(i);
+  }
+  // Send what changed: profiles and chess tables at once, the village at most twice a second.
   settle() {
     for (const player of this.changed) {
       if (this.players.get(player.conn) !== player) continue;
@@ -143,8 +151,12 @@ export class World {
         this.all({ t: 'view', p: this.view(player) });
       }
       this.send(player.conn, { t: 'me', me: copy(p) });
+      // a new wizard is written down with their first progress, so a restart cannot forget them
+      if (!player.stored) this.save(player);
     }
     this.changed.clear();
+    for (const i of this.movedTables) this.all({ t: 'table', table: this.tableView(this.tables[i], i) });
+    this.movedTables.clear();
     if (this.villageUnsent && this.now() - this.villageSentAt >= 500) {
       this.villageUnsent = false;
       this.villageSentAt = this.now();
@@ -192,7 +204,7 @@ export class World {
     // Coming and going writes nothing unless something changed: rows written are the scarcest thing on the free plan.
     player.unsaved = JSON.stringify(p) !== JSON.stringify(raw);
     this.save(player);
-    this.send(conn, { t: 'welcome', id: p.id, token, now: this.now(), solo: this.solo, me: copy(p), players: [...this.players.values()].map((q) => this.view(q)), village: this.villageView() });
+    this.send(conn, { t: 'welcome', id: p.id, token, now: this.now(), solo: this.solo, me: copy(p), players: [...this.players.values()].map((q) => this.view(q)), village: { ...this.villageView(), tables: this.tableViews() } });
     this.all({ t: 'join', p: this.view(player) }, player);
     this.villageUnsent = true;
   }
@@ -250,6 +262,7 @@ export class World {
       else v.stage++;
       v.have = 0;
       this.all({ t: 'toast', text: filled.done, kind: 'good' });
+      this.flush(); // too big a moment to lose to a restart
     }
     this.touchVillage();
   }
@@ -319,6 +332,7 @@ const HANDLERS = {
       if (job.kind === 'catch') this.slip(player);
       else this.stop(player);
     }
+    this.strayed(player);
     if (player.act === 'sit') this.setAct(player, null);
   },
   chat(player, { text }) {
@@ -348,6 +362,7 @@ const HANDLERS = {
     player.p.name = this.spareName(cleanName(name), player);
     this.changedPublic(player);
     this.villageUnsent = true;
+    this.tables.forEach((t, i) => { if (t.seats.includes(player)) this.touchTable(i); });
   },
   title(player, { id }) {
     if (!player.p.titles.includes(id)) return;

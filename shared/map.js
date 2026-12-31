@@ -142,6 +142,11 @@ export function step(x, z, dx, dz, stage) {
   if (walkable(x + dx, z + dz, stage)) return [x + dx, z + dz];
   if (walkable(x + dx, z, stage)) return [x + dx, z];
   if (walkable(x, z + dz, stage)) return [x, z + dz];
+  // square on to a tree or post: lean round it instead of stopping dead
+  for (const a of [0.7, -0.7, 1.2, -1.2]) {
+    const c = Math.cos(a) * 0.7, s = Math.sin(a) * 0.7, nx = x + dx * c - dz * s, nz = z + dx * s + dz * c;
+    if (walkable(nx, nz, stage)) return [nx, nz];
+  }
   return [x, z];
 }
 

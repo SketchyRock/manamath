@@ -91,7 +91,10 @@ export function createPanels(ctx) {
     sheet.dataset.name = name;
     sheet.dataset.size = '';
     p.render = PANELS[name](p);
-    if (!p.still) for (const type of ['me', 'village']) p.on(type, (msg) => { if (msg[type]) ctx.state[type] = msg[type]; refresh(); });
+    if (!p.still) {
+      for (const type of ['me', 'village']) p.on(type, (msg) => { if (msg[type]) ctx.state[type] = msg[type]; refresh(); });
+      p.on('table', refresh);
+    }
     root.hidden = false;
     refresh();
     body.scrollTop = 0;

@@ -14,7 +14,8 @@ export function createInput(canvas, { stick, onTap, onOrbit, onZoom, blocked }) 
       if (e.code.startsWith('Arrow')) e.preventDefault();
     }
   });
-  addEventListener('keyup', (e) => held.delete(e.key === 'Shift' ? 'Shift' : e.code));
+  // macOS sends no keyup for a key let go while Command is down, so letting go of Command lets go of everything
+  addEventListener('keyup', (e) => (e.key === 'Meta' ? held.clear() : held.delete(e.key === 'Shift' ? 'Shift' : e.code)));
   const drop = () => { held.clear(); pointers.clear(); joy = { x: 0, y: 0 }; stick.hidden = true; };
   addEventListener('blur', drop);
 

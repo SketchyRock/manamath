@@ -52,7 +52,9 @@ export function createTitle(root, { probe, portrait, onPlay }) {
   shared.onclick = () => play('shared');
   solo.onclick = () => play('solo');
 
-  const form = el('form', { onsubmit: (e) => { e.preventDefault(); primary.click(); } },
+  // Enter waits for the answer about the village, or a quick return would land on the wrong island.
+  const go = () => checked.then(() => { if (!root.hidden) primary.click(); });
+  const form = el('form', { onsubmit: (e) => { e.preventDefault(); go(); } },
     el('label', { htmlFor: 'name', textContent: 'Your name' }), name,
     swatches('Hat', 'hatColor', COLORS), swatches('Robe', 'robeColor', COLORS), swatches('Skin', 'skin', SKINS),
     el('div', { className: 'ways' }, shared, solo), note,
@@ -63,7 +65,7 @@ export function createTitle(root, { probe, portrait, onPlay }) {
   root.hidden = false;
 
   // Returning players press Enter once, wherever the focus happens to be.
-  const enter = (e) => { if (e.key === 'Enter' && e.target === document.body) primary.click(); };
+  const enter = (e) => { if (e.key === 'Enter' && e.target === document.body) go(); };
   addEventListener('keydown', enter);
   if (saved.mode) primary.focus(); else name.focus();
 
@@ -74,7 +76,7 @@ export function createTitle(root, { probe, portrait, onPlay }) {
     if (saved.mode && (document.activeElement === solo || document.activeElement === shared)) button.focus();
   }
   choose(solo);
-  probe().then((status) => {
+  const checked = probe().then((status) => {
     if (!status) {
       shared.hidden = true;
       note.textContent = 'The shared village is not reachable just now, so this is your own island. It has everything but the neighbours.';

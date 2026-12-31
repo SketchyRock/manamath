@@ -74,6 +74,7 @@ export function createChat(ctx, { root, say }) {
       log.scrollTop = log.scrollHeight;
     },
     note: (text) => line('', text),
-    get isOpen() { return !form.hidden; },
+    // a half written line may stay open behind a catch; it only holds you still while you are in it
+    get isTyping() { return document.activeElement === input; },
   };
 }

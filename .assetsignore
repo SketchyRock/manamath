@@ -12,3 +12,5 @@ tools
 package*.json
 wrangler.jsonc
 .github
+media
+.nojekyll

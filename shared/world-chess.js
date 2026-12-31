@@ -2,6 +2,9 @@
 import { START, parse, toFen, posKey, play, status, san, findMove, botMove, mateMoves, mateReply } from './chess.js';
 import { PUZZLES } from './puzzles.js';
 import { today } from './clock.js';
+import { STATIONS as PLACES } from './map.js';
+
+const STATIONS = [0, 1, 2].map((i) => PLACES.find((s) => s.id === 'table' + i));
 
 const IDLE = 5 * 60_000;
 const OWL = { id: 'owl', name: 'The Owl' };
@@ -25,7 +28,7 @@ const methods = {
   setTable(i, seats, owl) {
     const t = (this.tables[i] = { ...this.freshTable(), seats, owl });
     if (seats[0] && seats[1]) this.startTurn(t, 'playing');
-    this.touchVillage();
+    this.touchTable(i);
   },
   startTurn(t, state) {
     t.status = state;
@@ -41,7 +44,7 @@ const methods = {
     const state = status(t.pos, t.history);
     if (state === 'checkmate') this.endGame(t, 'Checkmate. ' + COLOR[1 - turnSide(t)] + ' wins.');
     else if (state !== 'playing') this.endGame(t, ENDINGS[state]);
-    this.touchVillage();
+    this.touchTable(this.tables.indexOf(t));
   },
   // Both sides get the same, whoever won.
   endGame(t, result) {
@@ -49,7 +52,7 @@ const methods = {
     t.result = result;
     t.since = this.now();
     t.owlAt = 0;
-    this.touchVillage();
+    this.touchTable(this.tables.indexOf(t));
     if (t.moves.length < 10) return;
     const date = today(this.now()), humans = t.seats.filter((s) => s && s !== OWL);
     for (const player of humans) {
@@ -70,12 +73,12 @@ const methods = {
     t.seats[side] = null;
     if (!t.seats.some((s) => s && s !== OWL)) this.tables[i] = this.freshTable();
     else if (t.status !== 'over') this.setTable(i, t.seats, 0);
-    this.touchVillage();
+    this.touchTable(i);
   },
-  leaveTables(player, keep = -1) {
+  leaveTables(player, keep = -1, only) {
     this.tables.forEach((t, i) => {
       const side = t.seats.indexOf(player);
-      if (side < 0 || i === keep) return;
+      if (side < 0 || i === keep || i !== (only ?? i)) return;
       if (t.status === 'playing') this.endGame(t, player.p.name + ' left. ' + COLOR[1 - side] + ' wins.');
       this.vacate(i, side);
     });
@@ -87,7 +90,7 @@ const methods = {
         // nobody keeps a chair by forgetting about it
         for (const seat of t.seats) if (seat && seat !== OWL) this.toast(seat.conn, 'You drifted off, so your chair is free again.');
         this.tables[i] = this.freshTable();
-        if (t.seats.some(Boolean)) this.touchVillage();
+        if (t.seats.some(Boolean)) this.touchTable(i);
         return;
       }
       const side = turnSide(t), seat = t.seats[side];
@@ -98,6 +101,13 @@ const methods = {
         this.endGame(t, seat.p.name + ' dozed off. ' + COLOR[1 - side] + ' wins.');
         this.vacate(i, side);
       }
+    });
+  },
+  // Wandering off stands you up, or you would be drawn on the stool wherever you went.
+  strayed(player) {
+    this.tables.forEach((t, i) => {
+      const at = STATIONS[i];
+      if (t.seats.includes(player) && Math.hypot(player.x - at.x, player.z - at.z) > at.r + 1.5) this.leaveTables(player, -1, i);
     });
   },
   // The table named by a message, or nothing.

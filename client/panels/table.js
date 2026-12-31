@@ -20,7 +20,7 @@ export default function table(p) {
   p.title('Chess table ' + (i + 1));
   p.size('chess');
   moves = get().moves.length;
-  p.on('village', () => {
+  p.on('table', () => {
     const t = get();
     const mine = t.seats.findIndex((s) => s?.id === ctx.state.id);
     if (t.moves.length > moves && (mine < 0 || (t.turn === 'w') === (mine === 0))) ctx.audio.play(inCheck(parse(t.fen)) ? 'check' : t.moves.at(-1).includes('x') ? 'capture' : 'piece');

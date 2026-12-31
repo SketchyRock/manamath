@@ -23,7 +23,8 @@ const LINES = {
 };
 const CAISSA = ['Hoo. Sit at any table. I will play if nobody else will.', 'Develop your knights. I develop a nap.', 'The stump by the big tree has mates in one and two.', 'A draw is just two winners being polite.'];
 const GROVE = { x: 27, z: 11 };
-const NEW_HERE = 'Plus Pond is west of the plaza. Walk over and press E.';
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+const NEW_HERE = 'Plus Pond is west of the plaza. Walk over and ' + (TOUCH ? 'tap the sign that appears.' : 'press E.');
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('world');
@@ -58,7 +59,7 @@ const ctx = {
 };
 const dispatch = (msg) => { for (const fn of [...(handlers.get(msg.t) ?? [])]) fn(msg); };
 const stage = () => state.village?.stage ?? 0;
-const busy = () => !!(panels.current() || drill.active || chat.isOpen);
+const busy = () => !!(panels.current() || drill.active || chat.isTyping);
 
 // ---- state first, so that panels and labels always read something current ----
 ctx.on('welcome', (msg) => {
@@ -84,10 +85,14 @@ ctx.on('me', ({ me }) => {
   }
 });
 ctx.on('village', ({ village }) => {
+  village.tables ??= state.village.tables; // only the welcome carries them
   if (state.village && village.stage > state.village.stage) audio.play('levelup');
   state.village = village;
   view.setVillage(village);
-  view.setTables(village.tables);
+});
+ctx.on('table', ({ table }) => {
+  state.village.tables[table.i] = table;
+  view.setTables(state.village.tables);
 });
 ctx.on('join', ({ p }) => {
   state.players.set(p.id, p);
@@ -384,7 +389,7 @@ const title = createTitle($('title'), {
       first();
       if (!me.xp) {
         hud.toast('Welcome, ' + me.name + '. ' + NEW_HERE, 'good');
-        hud.toast('H shows everything else.');
+        hud.toast((TOUCH ? 'Help' : 'H') + ' shows everything else.');
       }
     });
   },

@@ -71,11 +71,13 @@ export class Island extends DurableObject {
     ws.accept();
     const now = Date.now(), joins = (this.joins.get(ip) ?? []).filter((at) => now - at < 60_000);
     this.joins.set(ip, [...joins, now].slice(-JOINS_A_MINUTE));
+    // LOAD_TEST=1 lifts the per-address limits so tools/bots.mjs can fill a local village; never set it on a deployed one.
+    const local = this.env.LOAD_TEST === '1';
     const same = [...this.sockets.values()].filter((s) => s.ip === ip).length;
     // accept first, so the browser can read why it was turned away
-    if (this.sockets.size >= MAX) ws.close(4002, 'The island is full just now');
-    else if (joins.length >= JOINS_A_MINUTE) ws.close(4003, 'Too many visits in a row, try again in a minute');
-    else if (same >= PER_IP) ws.close(4003, 'Too many windows from one place');
+    if (this.sockets.size >= MAX) ws.close(4002, 'The island is full just now.');
+    else if (!local && joins.length >= JOINS_A_MINUTE) ws.close(4003, 'Too many visits in a row, try again in a minute.');
+    else if (!local && same >= PER_IP) ws.close(4003, 'Too many windows from one place.');
     else this.open(ws, ip);
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -92,7 +94,7 @@ export class Island extends DurableObject {
       let message;
       try { message = JSON.parse(data); } catch { message = null; } // still counts against the flood limit
       try {
-        if (this.world.message(id, message) === false) this.drop(id, 4004, 'closed by the island');
+        if (this.world.message(id, message) === false) this.drop(id, 4004, 'The island closed this window.');
         socket.greeted ||= this.world.players.has(id);
       } catch (e) {
         console.error('message failed', e);
