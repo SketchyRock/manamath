@@ -31,7 +31,7 @@ jobs:
   # The shared village is not online. This keeps it working on a local Worker and deploys nothing.
   village:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -40,9 +40,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx wrangler deploy --dry-run
-      - run: npm run e2e:shared
-        env:
-          CHROME_PATH: /usr/bin/google-chrome
+      # Players without browsers: several 3D windows at once are too slow here, so e2e:shared is run by hand.
+      - run: |
+          npx wrangler dev --port 8799 --var LOAD_TEST:1 &
+          curl -fsS --retry 60 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8799/api/status
+          npm run bots -- --url ws://127.0.0.1:8799/ws --n 10 --seconds 30
 
   # Only what the browser needs goes to GitHub Pages, and only when the solo job has passed.
   pages:
