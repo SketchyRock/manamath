@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { height, groundY, PONDS, ZONES, CAMPFIRE } from '../../shared/map.js';
 import { parseExpr } from '../../shared/expr.js';
 import { rng } from '../../shared/rng.js';
+import { COLORS } from '../../shared/items.js';
 import { Dots, G, col, smooth, clamp, Bake } from './util.js';
 
 // Curves hang in the sky south-east of the plaza, facing back towards it.
@@ -131,14 +132,19 @@ export function buildEffects(scene) {
         const key = entry.id + entry.expr + entry.color;
         keep.add(key);
         if (curves.has(key)) continue;
+        // The village sends a colour number. Lightened, so that the dark ones still show against the night.
+        const ink = '#' + new THREE.Color(COLORS[entry.color] ?? entry.color).lerp(new THREE.Color('#ffffff'), 0.2).getHexString();
         const points = curvePoints(entry), verts = [];
-        for (let i = 1; i < points.length; i++) if (points[i - 1] && points[i] && points[i - 1].distanceTo(points[i]) < 14) verts.push(points[i - 1], points[i]);
-        const line = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(verts), new THREE.LineBasicMaterial({ color: entry.color, transparent: true, fog: false }));
+        for (let i = 1; i < points.length; i++) if (points[i - 1] && points[i] && points[i - 1].distanceTo(points[i]) < 14) {
+          // three strands, since browsers only draw lines one pixel wide
+          for (const lift of [0, 0.22, -0.22]) verts.push(points[i - 1].clone().addScaledVector(UP, lift), points[i].clone().addScaledVector(UP, lift));
+        }
+        const line = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(verts), new THREE.LineBasicMaterial({ color: ink, transparent: true, fog: false }));
         line.frustumCulled = false;
         curveRoot.add(line);
-        curves.set(key, { line, verts, color: col(entry.color), age: 0 });
+        curves.set(key, { line, verts, color: col(ink), age: 0 });
       }
-      for (const [key, c] of curves) if (!keep.has(key)) { curveRoot.remove(c.line); c.line.geometry.dispose(); curves.delete(key); }
+      for (const [key, c] of curves) if (!keep.has(key)) { curveRoot.remove(c.line); c.line.geometry.dispose(); c.line.material.dispose(); curves.delete(key); }
       axes.visible = curves.size > 0;
     },
 
@@ -241,7 +247,7 @@ export function buildEffects(scene) {
         const shown = Math.floor(clamp(c.age / 3.5) * c.verts.length / 2) * 2;
         c.line.geometry.setDrawRange(0, shown);
         const step = Math.max(2, Math.ceil(c.verts.length / 240) * 2);
-        for (let i = 0; i < shown && g < glow.n - 1; i += step) glow.set(g++, c.verts[i].x, c.verts[i].y, c.verts[i].z, 1.7, c.color, 0.35 + 0.3 * night);
+        for (let i = 0; i < shown && g < glow.n - 1; i += step) glow.set(g++, c.verts[i].x, c.verts[i].y, c.verts[i].z, 1.3, c.color, 0.1 + 0.08 * night);
         if (shown && shown < c.verts.length && g < glow.n) glow.set(g++, c.verts[shown - 1].x, c.verts[shown - 1].y, c.verts[shown - 1].z, 4.5, c.color, 1);
       }
       while (g < glow.n) glow.hide(g++);
