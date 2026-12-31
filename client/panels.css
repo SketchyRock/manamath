@@ -61,7 +61,7 @@ body:has(.panels:not([hidden])) :is(#hud > :not(.toasts), #chat) { visibility: h
 .panels input, .panels select { padding: 6px 8px; min-height: 36px; background: #fffaea; }
 .panels input[type="range"] { flex: 1; accent-color: var(--teal); border: 0; background: none; }
 .panels input[type="checkbox"] { min-height: 0; width: 18px; height: 18px; accent-color: var(--teal); vertical-align: -3px; }
-.panels .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.panels .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 
 .panels .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .panels .tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; cursor: pointer; text-align: center; min-width: 0; }
