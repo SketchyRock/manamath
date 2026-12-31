@@ -1,2 +1,4 @@
+node_modules/
+.wrangler/
 CLAUDE.md
 .DS_Store
