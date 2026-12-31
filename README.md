@@ -56,6 +56,8 @@ npm run bots       # fake players for a local village, see the notes in tools/bo
 
 For the solo island alone, serve the folder with any static file server.
 
+Pull requests run every test above. A push to `main` runs them too, and publishes the solo island to GitHub Pages if the rules and solo tests pass. Nothing deploys the Worker on its own.
+
 ## Put the shared village online
 
 ```
